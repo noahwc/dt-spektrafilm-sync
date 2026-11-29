@@ -12,17 +12,24 @@ const RC_KEY = 'plugins/darkroom/spektrafilm/default_pack';
 const WORKERS = 6;
 const TIMEOUT_MS = 60000;
 
-const USAGE = `lab-sync — install Spektrafilm Pack Creator film packs into darktable
+const USAGE = `Use lab-sync to install Spektrafilm Pack Creator film packs for darktable.
 
 usage: lab-sync [options]
 
-  --stocks a,b,c   install only these stocks; papers their films print on are added
-  --dry-run        report what would change and exit
-  --force          edit darktablerc even while darktable is running
-  --packs DIR      pack folder (default ~/.local/share/darktable/spektrafilm/packs)
-  --rc FILE        darktablerc (default ~/.config/darktable/darktablerc)
-  --base URL       site root (default ${DEFAULT_BASE})
-  help             show this help (-h, --help)
+  --stocks a,b,c   The --stocks option installs only the named stocks. It also
+                   adds the papers that their films print on.
+  --dry-run        The --dry-run option shows the pack hash and the paths. It
+                   changes no files.
+  --force          The --force option edits darktablerc even while darktable
+                   runs.
+  --packs DIR      The --packs option sets the pack folder. The default is
+                   ~/.local/share/darktable/spektrafilm/packs.
+  --rc FILE        The --rc option sets the config file. The default is
+                   ~/.config/darktable/darktablerc.
+  --base URL       The --base option sets the site root. The default is
+                   ${DEFAULT_BASE}.
+  help             The word help shows this text. The -h and --help flags do
+                   the same.
 `;
 
 /* ------------------------------------------------------------------- types */
@@ -110,8 +117,9 @@ function declaredTables(cat: Catalogue): TableDecl[] {
     .sort((a, b) => (b.default ? 1 : 0) - (a.default ? 1 : 0));
 }
 
-// darktable-spektrafilm's pack identity: the catalogue's seed, then one line per
-// declared table and one per profile, both in declaration/file order.
+// The pack identity from darktable-spektrafilm. Start with the catalogue seed.
+// Add one line for each declared table, in declaration order. Then add one line
+// for each profile, in file order.
 function computeHash(cat: Catalogue, decls: TableDecl[], stocks: Stock[]): string {
   let h = parseInt(cat.pack_hash_seed, 16) >>> 0;
   for (const d of decls) h = fnv(`\ntable=${d.identifier}:${d.kind}:${d.file}`, h);
@@ -124,8 +132,8 @@ function computeHash(cat: Catalogue, decls: TableDecl[], stocks: Stock[]): strin
 
 /* ---------------------------------------------------------------- pack.json */
 
-// The page's own byte-level patch: swap the declared tables and the pack hash,
-// leave every other byte alone.
+// Change only the declared tables and the pack hash. All other bytes stay the
+// same.
 function patchPackJson(raw: string, decls: TableDecl[], hash: string): string {
   const kv = /^\{"[^"]*": /.test(raw) ? [', ', ': '] : [',', ':'];
   const obj = (o: TableDecl): string =>
@@ -185,7 +193,7 @@ function selectStocks(cat: Catalogue, wanted: string[] | null): Selection {
 
 function validateCatalogue(cat: unknown, url: string): void {
   const bad = (what: string): never => {
-    throw new Error(`${url} is missing ${what} — the site may be mid-update, try again later`);
+    throw new Error(`${url} is missing ${what}. The site may be mid-update. Try again later.`);
   };
   const file = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
   const sum = /^[0-9a-f]{64}$/;
@@ -346,8 +354,9 @@ function diffStocks(prev: Map<string, string>, stocks: Stock[]): Changes {
   return { added, changed, dropped };
 }
 
-// the pack this run replaces: the one darktablerc names, else the newest other
-// pack folder, which is the one older darktable builds would have used
+// Find the pack that this run replaces. Use the pack that darktablerc names.
+// If there is none, use the newest other pack folder. An older darktable build
+// uses that folder.
 function previousPackDir(packsDir: string, exclude: string, rcText: string): string | null {
   const key = RC_KEY.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const named = rcText.match(new RegExp(`^${key}=([0-9a-f]{8})$`, 'm'));
@@ -380,11 +389,11 @@ const LISTED = 8;
 
 function changeLines({ added, changed, dropped }: Changes, from: string): string[] {
   const out = [
-    `changes    ${added.length} new · ${changed.length} changed · ${dropped.length} dropped  (from ${path.basename(from)})`,
+    `changes    ${added.length} new, ${changed.length} changed, ${dropped.length} dropped (from ${path.basename(from)})`,
   ];
   const list = (sym: string, items: (Stock | string)[]): void => {
     const names = items.slice(0, LISTED).map(x => (typeof x === 'string' ? x : x.name));
-    const more = items.length > LISTED ? ` … +${items.length - LISTED} more` : '';
+    const more = items.length > LISTED ? ` (+${items.length - LISTED} more)` : '';
     out.push(`         ${sym} ${names.join(', ')}${more}`);
   };
   if (added.length) list('+', added);
@@ -446,8 +455,8 @@ async function main(): Promise<void> {
   const rcOk = rcText.split('\n').includes(`${RC_KEY}=${hash}`);
 
   const summary = [
-    `catalogue  ${cat.built_at} · ${cat.stocks.length} stocks · pack format ${cat.pack_format} · spektrafilm ${cat.spektrafilm_version}`,
-    `selection  ${sel.films} films · ${sel.papers} print stocks${sel.added.length ? ` (+${sel.added.length} papers their films print on)` : ''} · tables ${decls.map(t => t.identifier).join(' + ')}`,
+    `catalogue  ${cat.built_at}, ${cat.stocks.length} stocks, pack format ${cat.pack_format}, spektrafilm ${cat.spektrafilm_version}`,
+    `selection  ${sel.films} films, ${sel.papers} print stocks${sel.added.length ? ` (+${sel.added.length} papers their films print on)` : ''}, tables ${decls.map(t => t.identifier).join(' + ')}`,
     `pack hash  ${hash}`,
   ];
 
@@ -460,7 +469,7 @@ async function main(): Promise<void> {
   const changeBlock = changes
     ? changeLines(changes, from!)
     : !installed
-      ? [`changes    first run · ${sel.stocks.length} stocks, no earlier pack to compare`]
+      ? [`changes    first run, ${sel.stocks.length} stocks, no earlier pack to compare`]
       : [];
 
   if (installed && rcOk) {
@@ -491,7 +500,7 @@ async function main(): Promise<void> {
         ...cat.tables.map(t => ({ url: `${base}/data/pack/${t.file}`, dest: t.file, sha: t.sha256 })),
         ...sel.stocks.map(s => ({ url: `${base}/data/pack/${s.file}`, dest: s.file, sha: s.sha256 })),
       ];
-      process.stderr.write(`fetching ${files.length} files…\n`);
+      process.stderr.write(`fetching ${files.length} files\n`);
       await pool(files, WORKERS, async f => {
         const buf = await get(f.url);
         if (sha256(buf) !== f.sha) throw new Error(`${f.url} does not match the catalogue checksum`);
@@ -535,8 +544,8 @@ async function main(): Promise<void> {
   const lines = [...summary, ''];
   if (changeBlock.length) lines.push(...changeBlock, '');
   lines.push(
-    `pack  ${tilde(target)} · ${sel.stocks.length} profiles · ${(size / 1048576).toFixed(1)} MB`,
-    `rc    ${rcNote === 'unchanged' ? `${RC_KEY}=${hash} (unchanged)` : rcNote.startsWith('skipped') ? `not changed — ${rcNote}` : `${RC_KEY}=${hash} (${rcNote})`}`
+    `pack  ${tilde(target)}, ${sel.stocks.length} profiles, ${(size / 1048576).toFixed(1)} MB`,
+    `rc    ${rcNote === 'unchanged' ? `${RC_KEY}=${hash} (unchanged)` : rcNote.startsWith('skipped') ? `not changed, ${rcNote}` : `${RC_KEY}=${hash} (${rcNote})`}`
   );
   if (rcNote.startsWith('skipped')) lines.push(`      ${RC_KEY}=${hash}`);
   lines.push('', 'restart darktable to pick it up.');

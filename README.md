@@ -1,66 +1,90 @@
 # lab-sync
 
-Pulls the current film-stock catalogue from the
-[Spektrafilm Pack Creator](https://piratenpanda.github.io/spektrafilm-stock-repo/#install)
-and installs the pack it builds, so darktable's spektrafilm module gets new stocks
-without the browser download/unzip/`darktablerc` dance.
+Fetch the current film stock catalogue from the
+[Spektrafilm Pack Creator](https://piratenpanda.github.io/spektrafilm-stock-repo/#install),
+build the pack, and install it for the darktable spektrafilm module. This
+replaces three manual steps: download the pack in the browser, unzip it into
+the packs folder, and add a line to `darktablerc`.
 
 ## Usage
 
 ```sh
-./lab-sync.ts              # install the full catalogue (darktable's stocks + all added ones)
-./lab-sync.ts --dry-run    # show the pack hash and paths, change nothing
-./lab-sync.ts --stocks kodak_portra_400,cinestill_800t   # a subset; papers are added for you
+./lab-sync.ts                                            # install the full catalogue
+./lab-sync.ts --dry-run                                  # show the plan, change nothing
+./lab-sync.ts --stocks kodak_portra_400,cinestill_800t   # install a subset
 ```
 
-Then restart darktable. It is idempotent: a second run costs one catalogue request
-and prints `up to date`.
+Restart darktable after the run. A second run makes one request and prints
+`up to date`.
 
-The script is TypeScript run straight by Node — no build step, no `package.json`,
-no dependencies. Node strips the types (>= 22.18 / 23.6, tested on 26.13); relative
-`.ts` imports must spell the extension out.
+The script is TypeScript. Node runs it directly. There is no build step, no
+`package.json`, and no dependency. Node strips the types (version 22.18 or
+later, tested on 26.13). A relative import of a TypeScript file must include
+the `.ts` extension.
 
-Options:
+## Options
 
-| flag | meaning |
-| --- | --- |
-| `--stocks a,b,c` | install only these stocks; papers the selected films print on are added automatically |
-| `--dry-run` | report the hash and target paths, write nothing |
-| `--force` | edit `darktablerc` even while darktable is running |
-| `--packs DIR` | pack folder, default `~/.local/share/darktable/spektrafilm/packs` |
-| `--rc FILE` | config file, default `~/.config/darktable/darktablerc` |
-| `--base URL` | site root, default `https://piratenpanda.github.io/spektrafilm-stock-repo` |
+The `--stocks` option takes a comma-separated list. It installs only the stocks
+that you name, and the papers that their films print on.
+
+The `--dry-run` option shows the pack hash and the paths. It changes no files.
+
+The `--force` option edits `darktablerc` even while darktable runs.
+
+The `--packs` option sets the pack folder. The default is
+`~/.local/share/darktable/spektrafilm/packs`.
+
+The `--rc` option sets the config file. The default is
+`~/.config/darktable/darktablerc`.
+
+The `--base` option sets the site root. The default is
+`https://piratenpanda.github.io/spektrafilm-stock-repo`.
+
+The `help` word shows this text. The `-h` and `--help` flags do the same.
 
 ## What it does
 
-1. Fetches `data/catalog.json` from the site.
-2. Computes the pack's identity with the same FNV-1a recipe the page uses, so the
-   folder name matches what darktable checks against `pack.json`.
-3. Downloads `pack/pack.json`, both spectral upsampling tables and every selected
-   profile, verifies each against the catalogue's sha256, and patches `pack.json`
-   exactly as the page's `Download pack` does (tables declared, own `pack_hash`).
-4. Stages into `packs/.lab-sync-*` and renames into `packs/<hash>/`, so an
-   interrupted run never leaves a half-written pack.
-5. Writes `plugins/darkroom/spektrafilm/default_pack=<hash>` into `darktablerc`,
-   leaving the rest of the file byte-for-byte alone. It refuses to do this while
-   darktable is running unless `--force` is given, because darktable rewrites
-   `darktablerc` on exit and would drop the line.
-6. Reports which stocks are new, changed or dropped compared with the pack it
-   replaced (the one `darktablerc` named, else the newest other pack folder).
+1. Fetch `data/catalog.json` from the site.
 
-## Things to know
+2. Calculate the pack identity with the FNV-1a recipe that the page uses. The
+   folder name must match the `pack_hash` value that darktable reads from
+   `pack.json`.
 
-- One pack is used for new edits at a time; it replaces darktable's own stocks
-  for new edits rather than adding to them. Old edits keep rendering with the
-  pack they recorded, so old pack folders under `packs/` are never removed by
-  this tool — delete them by hand when you are sure no edit uses them.
-- Pack format 3 (and the `default_pack` line) needs darktable 5.8 or a master
-  build that carries PR #23236. On older builds the new pack is still picked up
-  as the newest folder in `packs/`, and the `default_pack` line is inert until
-  you upgrade — but darktable's own update check can then download a published
-  pack whose folder is newer, which would take over again.
-- Nothing is scheduled; run it whenever you want fresh stocks. A run with no
-  changes is a single ~110 KB request.
+3. Download `pack/pack.json`, both spectral upsampling tables, and each
+   selected profile. Check each file against the catalogue sha256. Patch
+   `pack.json` the same way as the page's Download pack button: declared tables
+   and own `pack_hash`.
+
+4. Write the files to `packs/.lab-sync-*` first. Then rename the folder to
+   `packs/<hash>/`. A run that stops early does not leave a partial pack.
+
+5. Write `plugins/darkroom/spektrafilm/default_pack=<hash>` to `darktablerc`.
+   All other lines stay the same. The tool does not write while darktable
+   runs. The `--force` option overrides this. When darktable exits, it writes
+   `darktablerc` again and would drop the line.
+
+6. Report the stocks that are new, changed, or dropped. The comparison pack is
+   the one named in `darktablerc`, or the newest other pack folder.
+
+## Notes
+
+- darktable uses one pack for new edits at a time. A pack from this tool
+  replaces the darktable stocks for new edits. It does not add to them. An edit
+  that already records a pack keeps that pack.
+
+- The tool does not delete old pack folders. Delete them by hand after you are
+  sure that no edit uses them.
+
+- Pack format 3 and the `default_pack` line need darktable 5.8, or a master
+  build with PR #23236. An older build still uses the new pack, because it
+  takes the newest folder in `packs/`. It also ignores the `default_pack` line
+  until you upgrade.
+
+- An update check in darktable can download a published pack with a newer
+  folder. darktable uses that pack.
+
+- There is no schedule. Run the tool when you want new stocks. A run with no
+  changes is one request of about 110 KB.
 
 ## Tests
 
@@ -68,5 +92,5 @@ Options:
 node --test tests/
 ```
 
-Offline, against a frozen catalogue snapshot in `tests/fixtures/`. The golden hash
-asserts the recipe still reproduces the pack the site offers.
+The tests run offline against a saved catalogue in `tests/fixtures/`. The hash
+test checks that the recipe still produces the pack that the site offers.

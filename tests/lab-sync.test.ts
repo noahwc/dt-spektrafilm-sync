@@ -36,7 +36,7 @@ test('the hash does not depend on the order stocks are named in', () => {
   assert.notEqual(ls.computeHash(cat, decls, a.stocks), 'c6cb1a58');
 });
 
-test('a paper a picked film prints on is added', () => {
+test('a paper that a selected film prints on is added', () => {
   const film = cat.stocks.find((s: { stock: string }) => s.stock === 'kodak_portra_400');
   const sel = ls.selectStocks(cat, ['kodak_portra_400']);
   assert.equal(sel.films, 1);
@@ -103,7 +103,7 @@ test('arguments parse in both spellings', () => {
   assert.throws(() => ls.parseArgs(['--rc']), /needs a value/);
 });
 
-test('help is reachable as a word and as flags', () => {
+test('help works as a word and as flags', () => {
   for (const arg of ['help', '-h', '--help']) assert.equal(ls.parseArgs([arg]).help, true, arg);
 });
 
