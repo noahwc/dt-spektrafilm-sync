@@ -12,9 +12,9 @@ const RC_KEY = 'plugins/darkroom/spektrafilm/default_pack';
 const WORKERS = 6;
 const TIMEOUT_MS = 60000;
 
-const USAGE = `Use lab-sync to install Spektrafilm Pack Creator film packs for darktable.
+const USAGE = `Use dt-spektrafilm-sync to install Spektrafilm Pack Creator film packs for darktable.
 
-usage: lab-sync [options]
+usage: dt-spektrafilm-sync [options]
 
   --stocks a,b,c   The --stocks option installs only the named stocks. It also
                    adds the papers that their films print on.
@@ -254,7 +254,7 @@ async function get(url: string): Promise<Buffer> {
     try {
       const r = await fetch(url, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
-        headers: { 'user-agent': 'lab-sync' },
+        headers: { 'user-agent': 'dt-spektrafilm-sync' },
       });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       return Buffer.from(await r.arrayBuffer());
@@ -289,7 +289,7 @@ function writeRc(file: string, text: string): void {
   try {
     mode = fs.statSync(file).mode & 0o777;
   } catch {}
-  const tmp = `${file}.lab-sync-${process.pid}`;
+  const tmp = `${file}.dt-spektrafilm-sync-${process.pid}`;
   fs.writeFileSync(tmp, text);
   fs.chmodSync(tmp, mode);
   fs.renameSync(tmp, file);
@@ -491,9 +491,9 @@ async function main(): Promise<void> {
   if (!installed) {
     fs.mkdirSync(packsDir, { recursive: true });
     for (const n of fs.readdirSync(packsDir)) {
-      if (n.startsWith('.lab-sync-')) fs.rmSync(path.join(packsDir, n), { recursive: true, force: true });
+      if (n.startsWith('.dt-spektrafilm-sync-')) fs.rmSync(path.join(packsDir, n), { recursive: true, force: true });
     }
-    const tmp = fs.mkdtempSync(path.join(packsDir, '.lab-sync-'));
+    const tmp = fs.mkdtempSync(path.join(packsDir, '.dt-spektrafilm-sync-'));
     try {
       const files: StagedFile[] = [
         { url: `${base}/data/pack/pack.json`, dest: 'pack.json', sha: cat.shared_files['pack.json'].sha256 },
@@ -512,7 +512,7 @@ async function main(): Promise<void> {
       fs.writeFileSync(packPath, patchPackJson(fs.readFileSync(packPath, 'utf8'), decls, hash));
       if (!packComplete(tmp, hash, cat.tables, sel.stocks)) throw new Error('staged pack did not verify');
       if (fs.existsSync(target)) {
-        const old = `${target}.lab-sync-old-${process.pid}`;
+        const old = `${target}.dt-spektrafilm-sync-old-${process.pid}`;
         fs.renameSync(target, old);
         try {
           fs.renameSync(tmp, target);
@@ -570,7 +570,7 @@ module.exports = {
 
 if (require.main === module) {
   main().catch((e: Error) => {
-    process.stderr.write(`lab-sync: ${e.message}\n`);
+    process.stderr.write(`dt-spektrafilm-sync: ${e.message}\n`);
     process.exit(1);
   });
 }

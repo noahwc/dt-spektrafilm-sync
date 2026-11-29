@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const ls = require('../lab-sync.ts');
+const ls = require('../dt-spektrafilm-sync.ts');
 
 const FIX = path.join(__dirname, 'fixtures');
 const cat = JSON.parse(fs.readFileSync(path.join(FIX, 'catalog.json'), 'utf8'));
@@ -119,7 +119,7 @@ test('a profile path escaping the pack is refused', () => {
 const sha = (s: string): string => crypto.createHash('sha256').update(s).digest('hex');
 
 test('stock changes are classified against the previous pack', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-sync-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dt-spektrafilm-sync-'));
   fs.mkdirSync(path.join(dir, 'profiles'));
   fs.writeFileSync(path.join(dir, 'profiles', 'a.json'), 'same');
   fs.writeFileSync(path.join(dir, 'profiles', 'b.json'), 'old');
@@ -138,7 +138,7 @@ test('stock changes are classified against the previous pack', () => {
 });
 
 test('the previous pack is the one darktablerc names, else the newest', () => {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'lab-sync-'));
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dt-spektrafilm-sync-'));
   const made = (name: string, mtime: Date): string => {
     const dir = path.join(root, name);
     fs.mkdirSync(path.join(dir, 'profiles'), { recursive: true });

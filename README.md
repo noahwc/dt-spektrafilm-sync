@@ -1,4 +1,4 @@
-# lab-sync
+# dt-spektrafilm-sync
 
 Fetch the current film stock catalogue from the
 [Spektrafilm Pack Creator](https://piratenpanda.github.io/spektrafilm-stock-repo/#install),
@@ -9,9 +9,9 @@ the packs folder, and add a line to `darktablerc`.
 ## Usage
 
 ```sh
-./lab-sync.ts                                            # install the full catalogue
-./lab-sync.ts --dry-run                                  # show the plan, change nothing
-./lab-sync.ts --stocks kodak_portra_400,cinestill_800t   # install a subset
+./dt-spektrafilm-sync.ts                                            # install the full catalogue
+./dt-spektrafilm-sync.ts --dry-run                                  # show the plan, change nothing
+./dt-spektrafilm-sync.ts --stocks kodak_portra_400,cinestill_800t   # install a subset
 ```
 
 Restart darktable after the run. A second run makes one request and prints
@@ -44,8 +44,9 @@ the `.ts` extension.
    selected profile. Check each file against the catalogue sha256. Patch
    `pack.json` the same way as the page's Download pack button: declared tables
    and own `pack_hash`.
-4. Write the files to `packs/.lab-sync-*` first. Then rename the folder to
-   `packs/<hash>/`. A run that stops early does not leave a partial pack.
+4. Write the files to `packs/.dt-spektrafilm-sync-*` first. Then rename the
+   folder to `packs/<hash>/`. A run that stops early does not leave a partial
+   pack.
 5. Write `plugins/darkroom/spektrafilm/default_pack=<hash>` to `darktablerc`.
    All other lines stay the same. The tool does not write while darktable
    runs. The `--force` option overrides this. When darktable exits, it writes
