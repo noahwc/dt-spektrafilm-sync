@@ -24,45 +24,32 @@ the `.ts` extension.
 
 ## Options
 
-The `--stocks` option takes a comma-separated list. It installs only the stocks
-that you name, and the papers that their films print on.
-
-The `--dry-run` option shows the pack hash and the paths. It changes no files.
-
-The `--force` option edits `darktablerc` even while darktable runs.
-
-The `--packs` option sets the pack folder. The default is
-`~/.local/share/darktable/spektrafilm/packs`.
-
-The `--rc` option sets the config file. The default is
-`~/.config/darktable/darktablerc`.
-
-The `--base` option sets the site root. The default is
-`https://piratenpanda.github.io/spektrafilm-stock-repo`.
-
-The `help` word shows this text. The `-h` and `--help` flags do the same.
+| option | effect |
+| --- | --- |
+| `--stocks a,b,c` | Install only the named stocks and the papers their films print on. |
+| `--dry-run` | Show the pack hash and the paths. Change no files. |
+| `--force` | Edit `darktablerc` even while darktable runs. |
+| `--packs DIR` | Set the pack folder. The default is `~/.local/share/darktable/spektrafilm/packs`. |
+| `--rc FILE` | Set the config file. The default is `~/.config/darktable/darktablerc`. |
+| `--base URL` | Set the site root. The default is `https://piratenpanda.github.io/spektrafilm-stock-repo`. |
+| `help` | Show this text. The `-h` and `--help` flags do the same. |
 
 ## What it does
 
 1. Fetch `data/catalog.json` from the site.
-
 2. Calculate the pack identity with the FNV-1a recipe that the page uses. The
    folder name must match the `pack_hash` value that darktable reads from
    `pack.json`.
-
 3. Download `pack/pack.json`, both spectral upsampling tables, and each
    selected profile. Check each file against the catalogue sha256. Patch
    `pack.json` the same way as the page's Download pack button: declared tables
    and own `pack_hash`.
-
 4. Write the files to `packs/.lab-sync-*` first. Then rename the folder to
    `packs/<hash>/`. A run that stops early does not leave a partial pack.
-
 5. Write `plugins/darkroom/spektrafilm/default_pack=<hash>` to `darktablerc`.
    All other lines stay the same. The tool does not write while darktable
    runs. The `--force` option overrides this. When darktable exits, it writes
    `darktablerc` again and would drop the line.
-
 6. Report the stocks that are new, changed, or dropped. The comparison pack is
    the one named in `darktablerc`, or the newest other pack folder.
 
@@ -71,18 +58,14 @@ The `help` word shows this text. The `-h` and `--help` flags do the same.
 - darktable uses one pack for new edits at a time. A pack from this tool
   replaces the darktable stocks for new edits. It does not add to them. An edit
   that already records a pack keeps that pack.
-
 - The tool does not delete old pack folders. Delete them by hand after you are
   sure that no edit uses them.
-
 - Pack format 3 and the `default_pack` line need darktable 5.8, or a master
   build with PR #23236. An older build still uses the new pack, because it
   takes the newest folder in `packs/`. It also ignores the `default_pack` line
   until you upgrade.
-
 - An update check in darktable can download a published pack with a newer
   folder. darktable uses that pack.
-
 - There is no schedule. Run the tool when you want new stocks. A run with no
   changes is one request of about 110 KB.
 
