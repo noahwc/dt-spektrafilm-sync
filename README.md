@@ -69,6 +69,11 @@ the `.ts` extension.
   folder. darktable uses that pack.
 - There is no schedule. Run the tool when you want new stocks. A run with no
   changes is one request of about 110 KB.
+- The tool code is GPL-3.0. The film data is CC BY-SA 4.0, from spektrafilm by
+  Andrea Volpato, Negs preparations by Noah Haasis, and packaging by the
+  darktable project. The site asks that the data is not resold. The test
+  fixtures hold published data under the same licence. The page lists its
+  [sources](https://piratenpanda.github.io/spektrafilm-stock-repo/#sources).
 
 ## Tests
 
