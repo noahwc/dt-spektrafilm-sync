@@ -1,10 +1,7 @@
 # dt-spektrafilm-sync
 
-Fetch the current film stock catalogue from the
-[Spektrafilm Pack Creator](https://piratenpanda.github.io/spektrafilm-stock-repo/#install),
-build the pack, and install it for the darktable spektrafilm module. This
-replaces three manual steps: download the pack in the browser, unzip it into
-the packs folder, and add a line to `darktablerc`.
+Automates the film stock catalogue download and install from
+[Spektrafilm Pack Creator](https://piratenpanda.github.io/spektrafilm-stock-repo/#install).
 
 ## Usage
 
@@ -17,10 +14,7 @@ the packs folder, and add a line to `darktablerc`.
 Restart darktable after the run. A second run makes one request and prints
 `up to date`.
 
-The script is TypeScript. Node runs it directly. There is no build step, no
-`package.json`, and no dependency. Node strips the types (version 22.18 or
-later, tested on 26.13). A relative import of a TypeScript file must include
-the `.ts` extension.
+The script is TypeScript run by Node directly. No dependency install or build step requied. Just have Node 22 or later installed.
 
 ## Options
 
@@ -61,19 +55,12 @@ the `.ts` extension.
   that already records a pack keeps that pack.
 - The tool does not delete old pack folders. Delete them by hand after you are
   sure that no edit uses them.
-- Pack format 3 and the `default_pack` line need darktable 5.8, or a master
+- Pack format 3 and the `default_pack` line need darktable 5.7, or a mainline
   build with PR #23236. An older build still uses the new pack, because it
   takes the newest folder in `packs/`. It also ignores the `default_pack` line
   until you upgrade.
 - An update check in darktable can download a published pack with a newer
   folder. darktable uses that pack.
-- There is no schedule. Run the tool when you want new stocks. A run with no
-  changes is one request of about 110 KB.
-- The tool code is GPL-3.0. The film data is CC BY-SA 4.0, from spektrafilm by
-  Andrea Volpato, Negs preparations by Noah Haasis, and packaging by the
-  darktable project. The site asks that the data is not resold. The test
-  fixtures hold published data under the same licence. The page lists its
-  [sources](https://piratenpanda.github.io/spektrafilm-stock-repo/#sources).
 
 ## Tests
 
@@ -81,5 +68,5 @@ the `.ts` extension.
 node --test tests/
 ```
 
-The tests run offline against a saved catalogue in `tests/fixtures/`. The hash
+The tests run against a saved catalogue in `tests/fixtures/`. The hash
 test checks that the recipe still produces the pack that the site offers.
